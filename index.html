@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mini ERP - Consultório</title>
+
+<style>
+body { font-family: Arial; padding: 30px; background:#f4f6f9;}
+h2 { color:#2c3e50; }
+input, select, button { padding:8px; margin:5px;}
+button { background:#2c3e50; color:white; border:none; cursor:pointer;}
+button:hover{opacity:0.8;}
+table { width:100%; margin-top:20px; border-collapse:collapse; background:white;}
+th,td { border:1px solid #ccc; padding:8px; text-align:center;}
+th{background:#2c3e50;color:white;}
+.hidden{display:none;}
+.alerta{background:#ffe5e5;color:#c0392b;font-weight:bold;}
+.card{background:white;padding:20px;margin-top:20px;border-radius:8px;}
+</style>
+</head>
+
+<body>
+
+<h2>Mini ERP - Consultório</h2>
+
+<div id="login">
+<select id="perfil">
+<option value="admin">Admin</option>
+<option value="secretaria">Secretária</option>
+</select>
+<input type="password" id="senha" placeholder="Senha">
+<button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="sistema" class="hidden">
+
+<h3>📦 Estoque</h3>
+
+<input type="text" id="material" placeholder="Material">
+<input type="text" id="categoria" placeholder="Categoria">
+<input type="text" id="fornecedor" placeholder="Fornecedor">
+<input type="number" id="quantidade" placeholder="Quantidade">
+<input type="number" id="minimo" placeholder="Estoque mínimo">
+<input type="number" id="custo" placeholder="Custo unitário">
+<button onclick="adicionarEstoque()">Adicionar</button>
+
+<table>
+<thead>
+<tr>
+<th>Material</th>
+<th>Categoria</th>
+<th>Qtd</th>
+<th>Mínimo</th>
+<th>Custo</th>
+<th>Status</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody id="tabelaEstoque"></tbody>
+</table>
+
+<div class="card">
+<h3>💰 Investimento em Estoque</h3>
+<p id="totalInvestido"></p>
+</div>
+
+<h3 id="financeiroTitulo">📊 Faturamento</h3>
+
+<div id="financeiro">
+<input type="date" id="dataFat">
+<input type="text" id="procedimento" placeholder="Procedimento">
+<input type="number" id="valor" placeholder="Valor">
+<button onclick="adicionarFaturamento()">Registrar</button>
+
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Procedimento</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody id="tabelaFaturamento"></tbody>
+</table>
+
+<div class="card">
+<p id="totalFaturamento"></p>
+</div>
+</div>
+
+</div>
+
+<script>
+let perfilAtual="";
+let estoque = JSON.parse(localStorage.getItem("estoque")) || [];
+let faturamento = JSON.parse(localStorage.getItem("faturamento")) || [];
+
+function entrar(){
+const perfil=document.getElementById("perfil").value;
+const senha=document.getElementById("senha").value;
+
+if((perfil==="admin" && senha==="1234") ||
+   (perfil==="secretaria" && senha==="1111")){
+   perfilAtual=perfil;
+   document.getElementById("login").classList.add("hidden");
+   document.getElementById("sistema").classList.remove("hidden");
+   if(perfil==="secretaria"){
+     document.getElementById("financeiro").classList.add("hidden");
+     document.getElementById("financeiroTitulo").classList.add("hidden");
+   }
+   renderizar();
+}else{
+alert("Senha incorreta");
+}
+}
+
+function salvar(){
+localStorage.setItem("estoque",JSON.stringify(estoque));
+localStorage.setItem("faturamento",JSON.stringify(faturamento));
+}
+
+function renderizar(){
+renderEstoque();
+renderFaturamento();
+}
+
+function adicionarEstoque(){
+const material=document.getElementById("material").value;
+const categoria=document.getElementById("categoria").value;
+const fornecedor=document.getElementById("fornecedor").value;
+const quantidade=parseInt(document.getElementById("quantidade").value);
+const minimo=parseInt(document.getElementById("minimo").value);
+const custo=parseFloat(document.getElementById("custo").value);
+
+if(material && categoria && quantidade>=0){
+estoque.push({material,categoria,fornecedor,quantidade,minimo,custo});
+salvar();
+renderEstoque();
+}
+}
+
+function renderEstoque(){
+const tabela=document.getElementById("tabelaEstoque");
+tabela.innerHTML="";
+let total=0;
+
+estoque.forEach((item,index)=>{
+let status="";
+let classe="";
+if(item.quantidade<=item.minimo){
+status="Estoque Baixo";
+classe="alerta";
+}else{status="OK";}
+
+total+=item.quantidade*item.custo;
+
+tabela.innerHTML+=`
+<tr class="${classe}">
+<td>${item.material}</td>
+<td>${item.categoria}</td>
+<td>${item.quantidade}</td>
+<td>${item.minimo}</td>
+<td>R$ ${item.custo}</td>
+<td>${status}</td>
+<td><button onclick="removerEstoque(${index})">X</button></td>
+</tr>`;
+});
+
+document.getElementById("totalInvestido").innerText="Total investido: R$ "+total.toFixed(2);
+}
+
+function removerEstoque(index){
+estoque.splice(index,1);
+salvar();
+renderEstoque();
+}
+
+function adicionarFaturamento(){
+const data=document.getElementById("dataFat").value;
+const procedimento=document.getElementById("procedimento").value;
+const valor=parseFloat(document.getElementById("valor").value);
+
+if(data && procedimento && valor>0){
+faturamento.push({data,procedimento,valor});
+salvar();
+renderFaturamento();
+}
+}
+
+function renderFaturamento(){
+const tabela=document.getElementById("tabelaFaturamento");
+tabela.innerHTML="";
+let total=0;
+
+faturamento.forEach(item=>{
+total+=item.valor;
+tabela.innerHTML+=`
+<tr>
+<td>${item.data}</td>
+<td>${item.procedimento}</td>
+<td>R$ ${item.valor}</td>
+</tr>`;
+});
+
+document.getElementById("totalFaturamento").innerText="Faturamento total: R$ "+total.toFixed(2);
+}
+</script>
+
+</body>
+</html>
